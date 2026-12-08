@@ -1,0 +1,31 @@
+# Default URL routing rules for ucrawl
+# Maps URL patterns to crawling strategies
+
+[[route]]
+pattern = "arxiv\\.org/(abs|pdf)/"
+strategy = "static"
+parse = "academic"
+
+[[route]]
+pattern = "x\\.com/|twitter\\.com/"
+strategy = "api"
+parse = "social"
+auth = "x_vxtwitter"
+fallback = "headless"
+
+[[route]]
+pattern = "threads\\.net/@"
+strategy = "headless"
+parse = "social"
+auth = "threads_session"
+
+[[route]]
+pattern = "reddit\\.com/r/"
+strategy = "api"
+parse = "social"
+auth = "reddit"
+
+[[route]]
+pattern = "youtube\\.com/watch|youtu\\.be/"
+strategy = "api"
+parse = "transcript"
