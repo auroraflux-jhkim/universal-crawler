@@ -1,0 +1,46 @@
+[package]
+name = "ucrawl"
+version = "0.2.0"
+edition = "2024"
+description = "A safe, source-aware web crawler CLI and MCP server for AI agents"
+license = "MIT"
+readme = "README.md"
+repository = "https://github.com/auroraflux-jhkim/universal-crawler"
+keywords = ["crawler", "scraper", "mcp", "markdown", "cli"]
+categories = ["command-line-utilities", "web-programming::http-client", "text-processing"]
+
+[[bin]]
+name = "ucrawl"
+path = "src/main.rs"
+
+[lib]
+name = "ucrawl"
+path = "src/lib.rs"
+
+[features]
+default = []
+headless = []
+
+[dependencies]
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "0.8"
+anyhow = "1"
+thiserror = "2"
+clap = { version = "4", features = ["derive"] }
+reqwest = { version = "0.12", features = ["json", "gzip"] }
+scraper = "0.22"
+rusqlite = { version = "0.31", features = ["bundled"] }
+governor = "0.7"
+nonzero_ext = "0.3"
+regex = "1"
+url = "2"
+chrono = { version = "0.4", features = ["serde"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+dirs-next = "2"
+dom_smoothie = "0.15"
+htmd = "0.5"
+rmcp = { version = "1", features = ["server", "transport-io"] }
+schemars = { version = "1.2.1", features = ["derive"] }
