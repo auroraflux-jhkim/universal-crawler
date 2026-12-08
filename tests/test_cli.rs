@@ -1,6 +1,4 @@
-// CLI tests: verify subcommand wiring and offline commands.
-// Verify: cargo test -- cli
-// Expected: exit 0 and expected output (no live network calls required).
+//! CLI integration tests verifying subcommands, flags, and error codes offline.
 
 use std::process::Command;
 
@@ -127,4 +125,53 @@ fn test_cli_schema_list_and_crawl() {
     let crawl_json: serde_json::Value =
         serde_json::from_slice(&crawl_out.stdout).expect("schema crawl should return JSON");
     assert_eq!(crawl_json["title"], "CrawlParams");
+}
+
+#[test]
+fn test_cli_fetch_rejects_invalid_strategy() {
+    let output = Command::new(ucrawl_bin())
+        .args([
+            "fetch",
+            "https://example.com",
+            "--strategy",
+            "unknown",
+            "--dry-run",
+        ])
+        .output()
+        .expect("failed to execute ucrawl fetch");
+    assert!(!output.status.success());
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stderr).expect("stderr should be valid JSON");
+    assert_eq!(parsed["code"], "INVALID_INPUT");
+}
+
+#[test]
+fn test_cli_schema_rejects_unknown_name() {
+    let output = Command::new(ucrawl_bin())
+        .args(["schema", "does-not-exist"])
+        .output()
+        .expect("failed to execute ucrawl schema");
+    assert!(!output.status.success());
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stderr).expect("stderr should be valid JSON");
+    assert_eq!(parsed["code"], "INVALID_INPUT");
+}
+
+#[test]
+fn test_cli_fetch_dry_run_caps_timeout() {
+    let output = Command::new(ucrawl_bin())
+        .args([
+            "fetch",
+            "https://arxiv.org/abs/2401.00001",
+            "--timeout",
+            "999",
+            "--dry-run",
+        ])
+        .output()
+        .expect("failed to execute ucrawl fetch --dry-run");
+    assert!(output.status.success());
+    let parsed: serde_json::Value =
+        serde_json::from_slice(&output.stdout).expect("stdout should be valid JSON");
+    assert_eq!(parsed["timeout_secs"], 300);
+    assert_eq!(parsed["strategy"], "static");
 }

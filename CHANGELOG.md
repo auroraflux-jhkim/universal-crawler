@@ -5,6 +5,37 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- `rust-toolchain.toml` pinning the `stable` channel with `rustfmt` and `clippy`, and `clippy.toml` allowing `unwrap`/`expect`/`panic` only in tests.
+- Workspace lint policy in `Cargo.toml`: `unsafe_code = "forbid"`, `missing_docs = "warn"`, `clippy::pedantic = "warn"`, and `unwrap_used` / `expect_used` / `panic` denied in non-test code.
+- Validated URL newtype `hardening::ValidatedUrl`, typed `types::ErrorCode`, `types::InvalidVariantError`, `router::RouterError`, and `CrawlRequest` builder methods (`new`, `with_format`, `with_no_cache`, `with_strategy`, `with_timeout`).
+- Crate-level documentation, doc comments on all public items, and 13 runnable doc tests (`cargo test --doc`).
+- Per-request timeout methods (`RedditClient::fetch_post_with_timeout`, `RedditClient::fetch_listing_with_timeout`, `VxTwitterClient::fetch_with_timeout`, `YoutubeClient::fetch_transcript_with_timeout`) and non-blocking cache wrappers (`Cache::get_async`, `Cache::put_async`).
+- `DomainRateLimiter::retain_recent` for pruning stale domain buckets in long-running processes.
+
+### Changed
+- **Breaking (library API only; CLI & MCP interfaces unchanged)**:
+  - Library constructors and functions now return typed `thiserror` errors (`CrawlError`, `RouterError`, `HardeningError`) instead of `anyhow::Result`; `anyhow` is confined to the `ucrawl` binary edge (`src/main.rs`).
+  - Public enums (`OutputFormat`, `SourceType`, `FetchStrategy`, `ParseStrategy`, `AuthMethod`, `ErrorCode`, `CrawlError`, `HardeningError`, `RouterError`) are now marked `#[non_exhaustive]`; value enums derive `Copy`, `Eq`, `Hash`, `Display`, and `FromStr` where applicable.
+  - Replaced raw numeric/string APIs with `Duration`, `Path`/`PathBuf`, and `NonZeroU32`: `CrawlRequest::timeout: Duration` (replacing `timeout_secs: u64`), `Cache::open` / `Cache::open_in_memory` taking `Duration`, `AppConfig::routes_path: Option<PathBuf>`, `CacheConfig::path: PathBuf`, `RateLimitConfig::requests_per_second: NonZeroU32`, `Router::from_toml<P: AsRef<Path>>`, and `Router::from_config(&RoutesConfig)`.
+  - `HardeningError::error_code` and `CrawlError::error_code` now return typed `ErrorCode` (use `.as_str()` for `&'static str`).
+  - `RouteConfig` fields deserialize directly into typed `FetchStrategy`, `ParseStrategy`, and `AuthMethod` enums.
+  - Removed panicking `Default` implementations from fallible HTTP clients (`StaticFetcher`, `RedditClient`, `VxTwitterClient`).
+- Raised MSRV (`rust-version`) from `1.89` to `1.92` (verified locally and in CI).
+- Replaced `scraper` with `dom_query` (already in the dependency tree via `dom_smoothie`), removed direct `chrono` and `nonzero_ext` dependencies, and trimmed `tokio` and `governor` features — reducing `Cargo.lock` from 347 to 309 crates and eliminating `fxhash` (`RUSTSEC-2025-0057`).
+- Removed the unnecessary `tokio::sync::Mutex` around `Crawler` in `UcrawlServer`, reused `RedditClient` and `VxTwitterClient` inside `Crawler`, and offloaded blocking SQLite cache I/O and HTML parsing to `tokio::task::spawn_blocking`.
+- Replaced `governor` 10ms polling loops in `DomainRateLimiter` with exact replenishment sleeps (`MonotonicClock`).
+- Rewrote `sanitize::sanitize` without runtime regexes and optimized `AcademicParser::parse_arxiv` (precompiled `dom_query::Matcher`s), `Router` (cached `Arc` default rules + `Copy` `RouteMatch`), `youtube::parse_vtt` (single-buffer parsing), and `Cache::stats` (single SQL query + WAL mode).
+
+### Security
+- Added SSRF validation to HTTP redirect hops (`reqwest::redirect::Policy::custom`) across static and API HTTP clients.
+- Blocked IPv6 unique local (`fc00::/7`) and link-local (`fe80::/10`) addresses in `hardening::validate_url`.
+- Enforced a 10 MiB streaming response body cap (`CrawlError::ResponseTooLarge`) on all HTTP clients.
+- Enforced subprocess timeouts with `kill_on_drop(true)` and collision-free unique temporary file prefixes for `yt-dlp` invocations.
+- Removed the remaining `RUSTSEC-2026-0543` advisory ignore from `deny.toml` after dropping the direct `chrono` dependency.
+
 ## [0.2.0] - 2026-12-07
 
 Initial public open-source release of `ucrawl`.

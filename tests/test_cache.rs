@@ -1,19 +1,23 @@
-// Cache tests: cache hits on repeated URLs and TTL expiration.
-// Verify: cargo test -- cache
-// Expected: first request misses -> put -> subsequent request hits; expires after TTL.
+//! Cache and rate limiter integration tests.
+
+use std::num::NonZeroU32;
+use std::time::Duration;
 
 use ucrawl::cache::Cache;
+use ucrawl::rate_limit::DomainRateLimiter;
+
+const ONE_HOUR: Duration = Duration::from_secs(3600);
 
 #[test]
 fn test_cache_miss_on_first_request() {
-    let cache = Cache::open_in_memory(3600).unwrap();
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
     let result = cache.get("https://example.com/article", false).unwrap();
     assert!(result.is_none(), "new URL should be a cache miss");
 }
 
 #[test]
 fn test_cache_hit_on_second_request() {
-    let cache = Cache::open_in_memory(3600).unwrap();
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
     let url = "https://example.com/article";
     cache
         .put(url, "# Hello World\n\nContent here.", "text/html")
@@ -26,12 +30,10 @@ fn test_cache_hit_on_second_request() {
 
 #[test]
 fn test_cache_miss_after_ttl_expiry() {
-    let cache = Cache::open_in_memory(0).unwrap(); // TTL=0 -> expires immediately
+    let cache = Cache::open_in_memory(Duration::ZERO).unwrap(); // TTL=0 -> expires immediately
     let url = "https://example.com/expired";
     cache.put(url, "content", "text/html").unwrap();
 
-    // With TTL=0, the next get treats the entry as expired
-    std::thread::sleep(std::time::Duration::from_millis(10));
     let result = cache.get(url, false).unwrap();
     assert!(
         result.is_none(),
@@ -41,17 +43,17 @@ fn test_cache_miss_after_ttl_expiry() {
 
 #[test]
 fn test_cache_respects_no_cache_flag() {
-    let cache = Cache::open_in_memory(3600).unwrap();
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
     let url = "https://example.com/nocache";
     cache.put(url, "cached content", "text/html").unwrap();
 
-    let result = cache.get(url, true).unwrap(); // no_cache=true
+    let result = cache.get(url, true).unwrap();
     assert!(result.is_none(), "no_cache=true should bypass the cache");
 }
 
 #[test]
 fn test_cache_clear_by_domain() {
-    let cache = Cache::open_in_memory(3600).unwrap();
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
     cache
         .put("https://example.com/a", "a", "text/html")
         .unwrap();
@@ -69,19 +71,18 @@ fn test_cache_clear_by_domain() {
 
 #[test]
 fn test_cache_clear_expired() {
-    let cache = Cache::open_in_memory(0).unwrap(); // expires immediately
+    let cache = Cache::open_in_memory(Duration::ZERO).unwrap();
     cache
         .put("https://example.com/old", "old", "text/html")
         .unwrap();
 
-    std::thread::sleep(std::time::Duration::from_millis(10));
     let deleted = cache.clear_expired().unwrap();
     assert!(deleted >= 1, "should delete expired cache entries");
 }
 
 #[test]
 fn test_cache_stats() {
-    let cache = Cache::open_in_memory(3600).unwrap();
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
     cache
         .put("https://example.com/a", "hello", "text/html")
         .unwrap();
@@ -91,26 +92,30 @@ fn test_cache_stats() {
 
     let stats = cache.stats().unwrap();
     assert_eq!(stats.total, 2, "should have 2 total entries");
-    assert!(stats.size_bytes > 0, "size_bytes > 0");
+    assert_eq!(stats.size_bytes, 10, "size_bytes should equal 5 + 5");
 }
 
-// Rate limiter tests: per-domain request throttling.
-// Verify: cargo test -- rate_limit
-// Expected: excess requests are throttled; domains are isolated from each other.
+#[tokio::test]
+async fn test_cache_async_put_and_get() {
+    let cache = Cache::open_in_memory(ONE_HOUR).unwrap();
+    let url = "https://example.com/async".to_string();
+    cache
+        .put_async(url.clone(), "async payload".to_string(), "text/markdown")
+        .await
+        .unwrap();
 
-use std::num::NonZeroU32;
-use ucrawl::rate_limit::DomainRateLimiter;
+    let hit = cache.get_async(url, false).await.unwrap();
+    assert_eq!(hit.map(|e| e.content), Some("async payload".to_string()));
+}
 
 #[test]
 fn test_rate_limiter_blocks_excess_requests() {
     let rps = NonZeroU32::new(1).unwrap();
     let limiter = DomainRateLimiter::new(rps);
-    // First request is allowed
     assert!(
         limiter.check("example.com"),
         "first request should be allowed"
     );
-    // Immediate second request is throttled
     assert!(
         !limiter.check("example.com"),
         "immediate second request should be throttled"
@@ -135,15 +140,19 @@ fn test_rate_limiter_independent_per_domain() {
     );
 }
 
-#[test]
-fn test_rate_limiter_recovers_after_window() {
-    let rps = NonZeroU32::new(10).unwrap(); // 10 rps -> 100ms interval
+#[tokio::test]
+async fn test_rate_limiter_recovers_after_window() {
+    let rps = NonZeroU32::new(50).unwrap(); // 50 rps -> 20ms replenishment interval
     let limiter = DomainRateLimiter::new(rps);
-    limiter.check("recover.com");
-    // Wait long enough for quota replenishment
-    std::thread::sleep(std::time::Duration::from_millis(200));
+    // Exhaust the full burst capacity for this domain.
+    for _ in 0..50 {
+        assert!(limiter.check("recover.com"));
+    }
     assert!(
-        limiter.check("recover.com"),
-        "limiter should recover after window elapses"
+        !limiter.check("recover.com"),
+        "burst exhausted; next immediate request should be throttled"
     );
+    // Async wait sleeps the exact replenishment interval and then succeeds.
+    limiter.wait("recover.com").await;
+    limiter.retain_recent();
 }

@@ -1,13 +1,15 @@
+//! Static HTML article and arXiv academic paper parser tests.
+
 use ucrawl::parse::academic::AcademicParser;
 use ucrawl::parse::article::ArticleParser;
 
-const SAMPLE_ARTICLE_HTML: &str = r#"<!DOCTYPE html><html><head><title>Test Article</title></head>
+const SAMPLE_ARTICLE_HTML: &str = r"<!DOCTYPE html><html><head><title>Test Article</title></head>
 <body><article><h1>Rust is Great for Systems Programming</h1>
 <p>Rust is a systems programming language that runs blazingly fast,
 prevents segfaults, and guarantees thread safety.</p>
 <p>Its ownership system ensures memory safety without a garbage collector.</p>
 <p>Many companies have adopted Rust for performance-critical software.</p>
-</article></body></html>"#;
+</article></body></html>";
 
 #[test]
 fn test_article_parse_extracts_title() {
@@ -50,8 +52,7 @@ fn test_arxiv_parse_extracts_title() {
     let title = result.title.unwrap_or_default();
     assert!(
         !title.is_empty(),
-        "arXiv title should be extracted, got: {:?}",
-        title
+        "arXiv title should be extracted, got: {title:?}"
     );
 }
 
