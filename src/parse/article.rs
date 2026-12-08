@@ -45,8 +45,8 @@ impl ArticleParser {
             .parse()
             .map_err(|e| CrawlError::Parse(format!("readability parse: {e}")))?;
 
-        let markdown =
-            htmd::convert(&article.content).unwrap_or_else(|_| article.content.to_string());
+        let content: &str = &article.content;
+        let markdown = htmd::convert(content).unwrap_or_else(|_| content.to_owned());
         let title = if article.title.is_empty() {
             None
         } else {

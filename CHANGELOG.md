@@ -23,6 +23,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `HardeningError::error_code` and `CrawlError::error_code` now return typed `ErrorCode` (use `.as_str()` for `&'static str`).
   - `RouteConfig` fields deserialize directly into typed `FetchStrategy`, `ParseStrategy`, and `AuthMethod` enums.
   - Removed panicking `Default` implementations from fallible HTTP clients (`StaticFetcher`, `RedditClient`, `VxTwitterClient`).
+- Upgraded direct dependencies to their latest stable releases: `toml` (`0.8` -> `1`, resolving `1.2.3+spec-1.1.0`), `reqwest` (`0.12` -> `0.13`, resolving `0.13.5`, which switches default TLS from `native-tls`/`openssl` to `rustls` with `aws-lc-rs` and `rustls-platform-verifier`), `dom_query` (`0.25` -> `0.30`, resolving `0.30.0`), `governor` (`0.7` -> `0.10`, resolving `0.10.4`), `dom_smoothie` (`0.15` -> `0.20`, resolving `0.20.0`), and `htmd` (`0.5` -> `0.7`, resolving `0.7.0`), plus lockfile updates via `cargo update`.
+- Adapted `ArticleParser::parse` (`src/parse/article.rs`) to `htmd` `0.7`'s generic `htmd::convert<I: ConvertInput>` signature by coercing `article.content` (`StrTendril`) explicitly to `&str`.
+- Updated `deny.toml` license allowlist to permit `ISC` (`ego-tree`, `aws-lc-rs`, `aws-lc-sys`, `rustls-webpki`, `untrusted`) and `CDLA-Permissive-2.0` (`webpki-root-certs`), and removed unused `BSL-1.0`.
+- Updated GitHub Actions workflow `.github/workflows/ci.yml` from `actions/checkout@v4` (Node 20) to `actions/checkout@v7` (Node 24).
 - Raised MSRV (`rust-version`) from `1.89` to `1.92` (verified locally and in CI).
 - Replaced `scraper` with `dom_query` (already in the dependency tree via `dom_smoothie`), removed direct `chrono` and `nonzero_ext` dependencies, and trimmed `tokio` and `governor` features — reducing `Cargo.lock` from 347 to 309 crates and eliminating `fxhash` (`RUSTSEC-2025-0057`).
 - Removed the unnecessary `tokio::sync::Mutex` around `Crawler` in `UcrawlServer`, reused `RedditClient` and `VxTwitterClient` inside `Crawler`, and offloaded blocking SQLite cache I/O and HTML parsing to `tokio::task::spawn_blocking`.
