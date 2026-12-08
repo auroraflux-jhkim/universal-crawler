@@ -13,7 +13,7 @@ Agents fetch the web constantly, and default tools either return noisy HTML or l
   - Academic papers (arXiv `abs` / `pdf` metadata and abstract extraction)
   - Social posts (Reddit JSON API and X/Twitter via vxtwitter API)
   - Video transcripts (YouTube subtitles via `yt-dlp`)
-- **SSRF protection**: only `http://` and `https://` URLs up to 2048 characters are accepted; `localhost`, `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `0.0.0.0`, `255.255.255.255`, and IPv6 loopback/unspecified are blocked by default
+- **SSRF protection**: only `http://` and `https://` URLs up to 2048 characters are accepted; `localhost`, `127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `0.0.0.0`, `255.255.255.255`, and IPv6 loopback (`::1`), unspecified (`::`), IPv4-mapped private addresses, unique local (`fc00::/7`), and link-local (`fe80::/10`) are blocked by default, including across HTTP redirects, with bounded response buffering (10 MiB cap)
 - **Prompt-injection sanitization**: strips invisible Unicode characters and HTML comments, escapes common LLM delimiters, and logs warnings for suspicious base64 blocks or percent-encoded exfiltration URLs
 - **Local SQLite cache & per-domain rate limiting**: bundled SQLite cache with TTL expiration (default 3600s) and per-domain rate limiting (default 2 req/s)
 - **MCP stdio server** (`ucrawl mcp`) exposing the `crawl` tool for MCP-compatible clients
@@ -29,7 +29,7 @@ Agents fetch the web constantly, and default tools either return noisy HTML or l
 
 ## Prerequisites
 
-- Rust toolchain: minimum supported Rust version (MSRV) **1.89** (edition 2024; see `rust-version` in [Cargo.toml](Cargo.toml))
+- Rust toolchain: minimum supported Rust version (MSRV) **1.92** (edition 2024; see `rust-version` in [Cargo.toml](Cargo.toml) and [rust-toolchain.toml](rust-toolchain.toml))
 - Optional: `yt-dlp` on `PATH` if you want to fetch YouTube transcripts
 - SQLite is bundled via `rusqlite` (`bundled` feature), so no system SQLite library is required.
 

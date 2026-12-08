@@ -4,7 +4,7 @@ Universal web crawler CLI. Crawls HTTP/HTTPS URLs and extracts clean content.
 
 ## Core Rules
 - Only `http://` and `https://` URLs are allowed
-- SSRF protection: automatically blocks private and reserved IP ranges (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `0.0.0.0`, `255.255.255.255`, IPv6 loopback/unspecified, and `localhost`)
+- SSRF protection: automatically blocks private and reserved IP ranges (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `0.0.0.0`, `255.255.255.255`, IPv6 loopback/unspecified/ULA/link-local/IPv4-mapped private, and `localhost`), including across HTTP redirects
 - Maximum URL length: 2048 characters
 - Output: use `--format json` to return the full structured `CrawlResult`
 - Use `--dry-run` to inspect routing without making a network request

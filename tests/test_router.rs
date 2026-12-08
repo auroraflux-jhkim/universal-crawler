@@ -1,6 +1,4 @@
-// URL router tests: verify pattern matching returns the expected strategy.
-// Verify: cargo test -- router
-// Expected: every supported source URL maps to the right fetch and parse strategy.
+//! URL router integration tests.
 
 use ucrawl::router::Router;
 use ucrawl::types::{FetchStrategy, ParseStrategy};

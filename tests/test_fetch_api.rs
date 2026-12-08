@@ -1,4 +1,4 @@
-// Social API unit tests (vxtwitter + Reddit JSON API) and YouTube VTT transcript parsing.
+//! Social API (vxtwitter, Reddit JSON) and `YouTube` VTT transcript parsing tests.
 
 use ucrawl::fetch::api::reddit::{self, RedditPost};
 use ucrawl::fetch::api::vxtwitter::{self, VxTwitterPost};

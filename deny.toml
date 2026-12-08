@@ -3,9 +3,7 @@ all-features = true
 
 [advisories]
 version = 2
-ignore = [
-    { id = "RUSTSEC-2026-0543", reason = "chrono is marked unmaintained (not a vulnerability) and is also pulled in transitively by rmcp and schemars." },
-]
+ignore = []
 
 [licenses]
 version = 2
@@ -13,9 +11,7 @@ allow = [
     "MIT",
     "Apache-2.0",
     "Apache-2.0 WITH LLVM-exception",
-    "BSD-2-Clause",
     "BSD-3-Clause",
-    "ISC",
     "Zlib",
     "Unicode-3.0",
     "MPL-2.0",
