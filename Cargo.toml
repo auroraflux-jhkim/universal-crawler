@@ -42,7 +42,7 @@ clap = { version = "4", features = ["derive"] }
 reqwest = { version = "0.12", features = ["json", "gzip"] }
 scraper = "0.22"
 rusqlite = { version = "0.43", features = ["bundled"] }
-governor = "0.7"
+governor = "0.10"
 nonzero_ext = "0.3"
 regex = "1"
 url = "2"
