@@ -40,7 +40,7 @@ anyhow = "1"
 thiserror = "2"
 clap = { version = "4", features = ["derive"] }
 reqwest = { version = "0.12", features = ["json", "gzip"] }
-scraper = "0.22"
+scraper = "0.29"
 rusqlite = { version = "0.43", features = ["bundled"] }
 governor = "0.7"
 nonzero_ext = "0.3"
