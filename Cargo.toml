@@ -51,7 +51,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "ansi"] }
 dirs-next = "2"
 dom_smoothie = "0.20"
-htmd = "0.7"
+htmd = "0.8"
 rmcp = { version = "3.12", features = ["server", "transport-io"] }
 schemars = { version = "1.2.1", features = ["derive"] }
 
